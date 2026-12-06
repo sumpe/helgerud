@@ -1,66 +1,68 @@
 # helgerud
 
-Hämtar data från ditt Strava-konto via Strava API. Målet är en MCP-server; just nu finns ett skript som skriver ut dina senaste aktiviteter.
+A Strava MCP server named after the inventor of my favourite workout (norska intervaller, the Norwegian 4×4 intervals). I got tired of manually sending screenshots of my runs to Claude for feedback. But only Strava Premium users are allowed to use the API and I don't want to pay for that because it sucks. So I stopped working on this.
 
-Kräver bara Python 3.9+ (inga externa paket).
+What exists so far is a small Strava API client and a script that prints your latest activities. There is no MCP server yet.
 
-## Filer
+Needs only Python 3.9+ (no external packages).
 
-| Fil | Vad den gör |
+## Files
+
+| File | What it does |
 | --- | --- |
-| `strava.py` | Liten API-klient: läser `.env`, förnyar tokens automatiskt, gör anrop |
-| `authorize.py` | Engångs-inloggning via OAuth, sparar tokens i `.env` |
-| `recent_activities.py` | Skriver ut de senaste aktiviteterna med alla fält |
+| `strava.py` | Small API client: reads `.env`, refreshes tokens automatically, makes requests |
+| `authorize.py` | One-time OAuth login, stores tokens in `.env` |
+| `recent_activities.py` | Prints your latest activities with every field |
 
-## Kom igång
+## Getting started
 
-### 1. Skapa en API-applikation på Strava
+### 1. Create an API application on Strava
 
-Gå till <https://www.strava.com/settings/api> och fyll i:
+Go to <https://www.strava.com/settings/api> and fill in:
 
-- **Application Name**: valfritt, t.ex. `Min MCP`
-- **Category**: valfri
-- **Website**: `http://localhost` fungerar
-- **Authorization Callback Domain**: `localhost` ← viktigt
+- **Application Name**: anything, e.g. `My MCP`
+- **Category**: any
+- **Website**: `http://localhost` works
+- **Authorization Callback Domain**: `localhost` ← important
 
-Du får då ett **Client ID** och ett **Client Secret**.
+You then get a **Client ID** and a **Client Secret**.
 
-> Varför inte bara använda "Your Access Token" på samma sida? Den har bara behörigheten `read` (räcker inte för aktiviteter) och slutar gälla efter 6 timmar. Därför behövs OAuth-steget nedan, som ger en *refresh token* som skriptet använder för att hämta nya access tokens automatiskt.
+> Why not just use "Your Access Token" on the same page? It only has the `read` scope (not enough for activities) and expires after 6 hours. That is why the OAuth step below is needed: it gives a *refresh token* that the script uses to get new access tokens automatically.
 
-### 2. Lägg in nycklarna i `.env`
+### 2. Put the keys in `.env`
 
 ```sh
 cp .env.example .env
 ```
 
-Öppna `.env` och fyll i `STRAVA_CLIENT_ID` och `STRAVA_CLIENT_SECRET`. Filen är med i `.gitignore` och checkas aldrig in.
+Open `.env` and fill in `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET`. The file is in `.gitignore` and is never committed.
 
-### 3. Logga in (en gång)
+### 3. Log in (once)
 
 ```sh
 python3 authorize.py
 ```
 
-Webbläsaren öppnas, du godkänner appen och tokens sparas i `.env`. Begärda behörigheter är bara läsrättigheter: `read`, `read_all`, `profile:read_all` och `activity:read_all` (inkl. privata aktiviteter).
+Your browser opens, you approve the app and the tokens are saved in `.env`. Only read scopes are requested: `read`, `read_all`, `profile:read_all` and `activity:read_all` (includes private activities).
 
-### 4. Hämta aktiviteter
+### 4. Fetch activities
 
 ```sh
-python3 recent_activities.py            # 5 senaste, sammanfattningsformat
-python3 recent_activities.py -n 10      # 10 senaste
-python3 recent_activities.py --detail   # fullständig data per aktivitet
+python3 recent_activities.py            # latest 5, summary format
+python3 recent_activities.py -n 10      # latest 10
+python3 recent_activities.py --detail   # full data per activity
 ```
 
-## Vilken data finns?
+## What data is there?
 
-- **Listan** (`GET /athlete/activities`) ger en sammanfattning per aktivitet: namn, sport, start­tid, distans, rörelse-/total­tid, höjdmeter, medel-/maxfart, puls och watt (om det finns), kudos, kartans polyline m.m.
-- **Detaljvyn** (`GET /activities/{id}`, flaggan `--detail`) ger dessutom bl.a. beskrivning, kalorier, utrustning, kilometer­splits, varv, segmentinsatser och best efforts.
-- **Streams** (`GET /activities/{id}/streams`) ger sekund-för-sekund-data (puls, GPS, fart, kadens …). Inte implementerat än.
+- **The list** (`GET /athlete/activities`) gives a summary per activity: name, sport, start time, distance, moving/elapsed time, elevation gain, average/max speed, heart rate and power (if recorded), kudos, the map polyline and more.
+- **The detail view** (`GET /activities/{id}`, the `--detail` flag) adds description, calories, gear, per-kilometre splits, laps, segment efforts and best efforts, among others.
+- **Streams** (`GET /activities/{id}/streams`) give second-by-second data (heart rate, GPS, speed, cadence …). Not implemented yet.
 
-Man väljer inte fält i anropet – Strava skickar alltid allt som finns. Det man styr är vilka aktiviteter (`per_page`, `page`, `before`, `after`).
+You don't choose fields in the request: Strava always sends everything it has. What you control is which activities (`per_page`, `page`, `before`, `after`).
 
-API-referens: <https://developers.strava.com/docs/reference/>
+API reference: <https://developers.strava.com/docs/reference/>
 
-## Gränser
+## Limits
 
-Strava begränsar antalet anrop (för nya appar ungefär 100 läsanrop per 15 minuter och 1 000 per dag). `--detail` kostar ett extra anrop per aktivitet.
+Strava limits the number of requests (for new apps, 100 read requests per 15 minutes and 1,000 per day). `--detail` costs one extra request per activity.
