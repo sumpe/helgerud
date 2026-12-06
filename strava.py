@@ -14,7 +14,9 @@ TOKEN_URL = "https://www.strava.com/oauth/token"
 
 
 class StravaError(Exception):
-    pass
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status  # HTTP status code, if the error came from the API
 
 
 # --- .env handling ---------------------------------------------------------
@@ -64,7 +66,9 @@ def _request(req):
             return json.load(resp)
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="replace")
-        raise StravaError("HTTP {} från {}: {}".format(e.code, req.full_url, body))
+        raise StravaError(
+            "HTTP {} från {}: {}".format(e.code, req.full_url, body), status=e.code
+        )
 
 
 def post_form(url, data):
@@ -130,6 +134,24 @@ class Strava:
 
     def recent_activities(self, count=5):
         return self.get("/athlete/activities", per_page=count, page=1)
+
+    def all_activities(self, after=None, before=None, per_page=200):
+        """Yield every activity, one page at a time (order depends on the filters).
+
+        after/before are epoch seconds. One request per page of per_page.
+        """
+        params = {"per_page": per_page}
+        if after is not None:
+            params["after"] = int(after)
+        if before is not None:
+            params["before"] = int(before)
+        page = 1
+        while True:
+            batch = self.get("/athlete/activities", page=page, **params)
+            if not batch:
+                return
+            yield from batch
+            page += 1
 
     def activity(self, activity_id):
         return self.get("/activities/{}".format(activity_id))
