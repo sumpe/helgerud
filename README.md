@@ -1,7 +1,5 @@
 # helgerud
 
-A Strava MCP server named after the inventor of my favourite workout (norska intervaller, the Norwegian 4×4 intervals). I got tired of manually sending screenshots of my runs to Claude for feedback. But only Strava Premium users are allowed to use the API and I don't want to pay for that because it sucks. So I stopped working on this.
-
 What exists so far is a small Strava API client, a script that prints your latest activities and a script that saves your runs to CSV. There is no MCP server yet.
 
 Needs only Python 3.9+ (no external packages).
