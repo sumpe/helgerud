@@ -1,4 +1,4 @@
-# strava-mcp-server
+# helgerud
 
 Hämtar data från ditt Strava-konto via Strava API. Målet är en MCP-server; just nu finns ett skript som skriver ut dina senaste aktiviteter.
 
